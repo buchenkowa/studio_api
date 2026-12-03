@@ -17,8 +17,8 @@
 | 1 | Проектирование БД на бумаге: сущности, атрибуты, связи | ✅ |
 | 2 | SQL в psql: `CREATE TABLE`, `INSERT`, `UPDATE`, `SELECT`, `JOIN`, `COUNT`, `SUM` | ✅ |
 | 3 | `rails new --api`, миграции | ✅ |
-| 4 | Модели: связи, валидации, `enum`, `rails console` | 🔄 часть 1 пройдена |
-| 5 | Маршруты и контроллеры, отдаём JSON, проверка через `curl` | |
+| 4 | Модели: связи, валидации, `enum`, `rails console`, seeds | ✅ |
+| 5 | Маршруты и контроллеры, отдаём JSON, проверка через `curl` | 🔄 часть 1 выдана |
 | 6 | Аутентификация: регистрация клиента, вход и выход, сессии | |
 | 7 | Роли и Pundit: проверка доступа по роли | |
 | 8 | Бизнес-правила: лимит мест, отмена записи не позже чем за N часов | |
@@ -259,6 +259,33 @@ anya.booked_trainings                      # Rails печатает SQL с JOIN
 
 ---
 
+### Связи has_many: прямая или through
+Есть ли в целевой таблице колонка `..._id`, указывающая на `users`?
+- **да** → прямая связь: `has_many :food_entries, foreign_key: :client_id`;
+- **нет** → через промежуточную таблицу: `has_many :trainers, through: :trainer_links, source: :trainer`.
+
+Две колонки на одну таблицу (`client_id` и `author_id`) — две связи с разными именами:
+```ruby
+has_many :progress_entries, foreign_key: :client_id
+has_many :authored_progress_entries, class_name: "ProgressEntry", foreign_key: :author_id
+```
+Связь, через которую идёт `through`, объявляется **выше** («сначала дорога, потом путь по ней»).
+У `has_one` нет множественного числа: `luda.client_profile`, `luda.create_client_profile!`.
+
+### Seeds и find_or_create_by!
+```ruby
+коллекция.find_or_create_by!(ЧЕМ ЗАПИСЬ УНИКАЛЬНА) do |запись|
+  запись.assign_attributes(ОСТАЛЬНЫЕ ПОЛЯ)
+end
+```
+1. `SELECT ... LIMIT 1` по условиям из скобок (коллекция добавляет владельца: `luda.food_entries` → `client_id`).
+2. Нашлась — вернуть её, блок не выполняется.
+3. Не нашлась — `new` в памяти, блок дописывает поля, затем валидации и **один** `INSERT`.
+
+Правила seeds: никаких `id` руками — только объекты (`ivan.trainings.find_or_create_by!`);
+повторный `bin/rails db:seed` не должен падать; в данных всегда есть второй тренер со своим учеником.
+`bin/rails db:reset` — пересоздать базу и залить seeds.
+
 ## Мои типичные ошибки
 
 | Ошибка | Как распознать | Как правильно |
@@ -273,6 +300,11 @@ anya.booked_trainings                      # Rails печатает SQL с JOIN
 | Русская буква в имени файла | два «одинаковых» файла | `ls \| cat -A` покажет непечатные байты |
 | Лишний вызов в цепочке | `undefined method ... for ActiveModel::Errors` | `u.class` |
 | Правка не сохранена в редакторе | коммит без изменений | `git diff` перед коммитом |
+| `through` там, где связь прямая | `Could not find the source association` | вопрос «есть ли колонка на users» |
+| Связь `through` объявлена раньше промежуточной | `HasManyThroughOrderError` | промежуточную связь — выше |
+| `validates` без правила | `You need to supply at least one validation` | `allow_nil` — уточнение, нужно само правило |
+| Переменная переименована не везде | `NameError: undefined local variable` | `grep -n имя файл` |
+| Неверный формат даты | поле молча стало `nil` → `can't be blank` | `"2026-12-04 15:36"` |
 
 ## Привычки в git
 - Один шаг — один коммит с понятным сообщением (`feat(models): ...`, `fix(db): ...`).
@@ -281,19 +313,12 @@ anya.booked_trainings                      # Rails печатает SQL с JOIN
 
 ---
 
-## Где я сейчас (2026-12-02)
+## Где я сейчас (2026-12-04)
 
-Сделано: схема из 7 таблиц, модели `User`, `Training`, `Booking` со связями и валидациями
-(коммит `feat(models): add user, training, booking associations`).
+Сделано: схема из 7 таблиц, все модели со связями и валидациями, `db/seeds.rb`
+(2 тренера, 2 клиента, занятия, записи, связи тренер–клиент, профиль, дневник, прогресс).
+Урок 4 закончен. Необязательное ⭐: профиль и дневник для Даши в seeds.
 
-### Домашнее задание урока 4
-1. Дописать модели `ClientProfile` (`height_cm > 0`, `allow_nil: true`), `TrainerClient` (уникальная пара),
-   `ProgressEntry` (обязательные `metric`, `value`, `recorded_on`), `FoodEntry` (`enum :meal_type`, обязательный `recorded_at`).
-2. Добавить в `User`: `food_entries`, `progress_entries` (как клиент), `authored_progress_entries` (как автор),
-   проверку формата email `validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }`.
-3. ⭐ Связь `trainers` у клиента («мои тренеры»), зеркальная к `clients`.
-4. Проверить каждую связь в `rails console` и посмотреть SQL.
-5. `db/seeds.rb`: 2 тренера (Олег, Катя), 3 клиента (Аня, Иван, Павел), занятия, записи, связи тренер–клиент.
-   Потом `bin/rails db:reset`.
-
-Дальше — урок 4, часть 2 (разбор ДЗ), затем урок 5: маршруты и контроллеры.
+### Урок 5, часть 1 — первый контроллер
+`TrainingsController`: `index`, `show`, `create`, JSON-ответы, коды 200/201/404/422, проверка через `curl`.
+Аутентификации пока нет — любой может создать занятие (закроем в уроках 6–7).
