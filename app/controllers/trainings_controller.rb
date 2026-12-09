@@ -1,6 +1,7 @@
 class TrainingsController < ApplicationController
+    skip_before_action :authenticate_user!, only: [:index, :show]
+    
     # GET /trainings
-
     def index
         trainings = Training.includes(:trainer).order(:starts_at)
         render json: trainings.map { |t| training_json(t) }
@@ -15,6 +16,7 @@ class TrainingsController < ApplicationController
     # POST /training
     def create
         training = Training.new(training_params)
+        
         if training.save
             render json: training_json(training), status: :created
         else

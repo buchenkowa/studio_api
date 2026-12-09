@@ -2,7 +2,8 @@ class User < ApplicationRecord
     has_secure_password
 
     enum :role, { admin: "admin", trainer: "trainer", client: "client" }
-
+    normalizes :email, with: ->(email) { email.strip.downcase }
+    
     # --- когда пользователь — клиент ---
     has_one  :client_profile
     has_many :bookings, foreign_key: :client_id
