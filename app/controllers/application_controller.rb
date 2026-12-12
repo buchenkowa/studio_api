@@ -1,6 +1,10 @@
 class ApplicationController < ActionController::API
-    before_action :authenticate_user!
+    include Pundit::Authorization
 
+    before_action :authenticate_user!
+    
+    rescue_from Pundit::NotAuthorizedError, with: :forbidden
+    
     private
 
     def current_user
@@ -9,5 +13,9 @@ class ApplicationController < ActionController::API
 
     def authenticate_user!
         render json: { error: "Need login"}, status: :unauthorized unless current_user
-    end    
+    end
+
+    def forbidden
+        render json: { error: "Not enough rights" }, status: :forbidden
+    end
 end

@@ -9,6 +9,7 @@
 #   end
 
 [
+  { first_name: "Anna", last_name: "Admin", email: "admin@studio.com", password: "password123", role: "admin" },
   { first_name: "Ivan", last_name: "Ivanov", email: "ivan@studio.com", password: "password123", role: "trainer" },
   { first_name: "Petr", last_name: "Petrov", email: "petr@studio.com", password: "password123", role: "trainer" },
   { first_name: "Luda", last_name: "Luda", email: "luda@studio.com", password: "password123", role: "client" },

@@ -15,6 +15,7 @@ class TrainingsController < ApplicationController
 
     # POST /training
     def create
+        authorize Training
         training = Training.new(training_params)
         
         if training.save

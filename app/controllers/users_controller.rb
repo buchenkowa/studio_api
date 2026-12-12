@@ -2,13 +2,15 @@ class UsersController < ApplicationController
     #GET /users
 
     def index
-        users = User.order(:first_name)
+        users = policy_scope(User).order(:first_name)
+        # users = User.order(:first_name)
         render json: users.map { |u| user_json(u)}
     end
 
     #GET /users/:id
     def show
         user = User.find(params[:id])
+        authorize user
         json = user_json(user)
 
         if user.trainer?
